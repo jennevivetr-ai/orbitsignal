@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {scenario} from '../public/stress.js';
+test('custom reserve floor is consistently applied to existing and new breaches',()=>{const p=[{id:'a',liquidity:5000,volume:1000},{id:'b',liquidity:1000,volume:100}];const rows=scenario(p,50,0,3000);assert.equal(rows[0].newThin,true);assert.equal(rows[1].newThin,false);assert.ok(rows.every(x=>x.thin));assert.throws(()=>scenario(p,30,0,0),RangeError)});

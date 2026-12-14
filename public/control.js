@@ -10,12 +10,12 @@ export function evaluateControl(pool, policy, mode){
  const actions=[];let breached=false,unverified=false;
  if(mode!=='live'&&mode!=='demo'){unverified=true;actions.push('Refresh the source snapshot and confirm its timestamp before review.');}
  if(reserve===null){unverified=true;actions.push('Obtain current reserve data before evaluating liquidity.');}
- else if(reserve<floor){breached=true;actions.push('Escalate current reserve-floor breach for manual review; require a fresh snapshot at or above the floor.');}
- else if(stressed<floor){breached=true;actions.push('Escalate stress-floor breach; review contingency arrangements and rerun the same shock after a fresh observation.');}
+ else if(reserve<floor){breached=true;actions.push('Pause new exposure approvals under this policy. Verify current reserves against the source; require fresh reserves at or above the floor before reopening review.');}
+ else if(stressed<floor){breached=true;actions.push('Stress-floor breach: hold new exposure approvals under this policy until reserves meet the calculated stress target, or an authorized reviewer changes the policy with documented justification. Rerun the same scenario.');}
  if(evidence<coverage){unverified=true;actions.push('Resolve missing indicator evidence to meet the configured coverage requirement.');}
- if(pool.turnover!=null&&pool.turnover>10){breached=true;actions.push('Investigate trading intensity with pool trade records and independent market evidence; high turnover alone does not establish manipulation.');}
- if(pool.change!=null&&pool.change<=-25){breached=true;actions.push('Review the price shock against independent price observations and document the cause if verified.');}
- if(pool.delta!=null&&pool.delta<=-20){breached=true;actions.push('Compare matched reserve observations and investigate repricing versus liquidity changes.');}
+ if(pool.turnover!=null&&pool.turnover>10){breached=true;actions.push('Compare recent trades with the DEX and independent market evidence. Check whether liquidity is sufficient for the intended transaction size using a live quote; investigate abnormal turnover before approving exposure. High turnover alone is not manipulation.');}
+ if(pool.change!=null&&pool.change<=-25){breached=true;actions.push('Check the price move against historical candles and independent quotes. Keep new exposure review open until price and liquidity conditions are rechecked; document any verified cause.');}
+ if(pool.delta!=null&&pool.delta<=-20){breached=true;actions.push('Compare the same pool at both timestamps and inspect on-chain reserve movements. Separate price repricing from liquidity changes before interpreting a decline.');}
  if(!actions.length)actions.push('Maintain monitoring; re-evaluate the same policy after new data arrives.');
  return {id:pool.id,name:pool.name,reserve,stressed,headroom,tolerance,evidence,status:breached?'REVIEW REQUIRED':unverified?'EVIDENCE REQUIRED':'WITHIN POLICY',actions,simulated:mode==='demo'};
 }
