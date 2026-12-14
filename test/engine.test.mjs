@@ -1,0 +1,15 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {assess,normalize,numeric} from '../engine.mjs';
+test('missing values are unknown',()=>{assert.equal(numeric(null),null);assert.equal(assess({}).score,null);assert.equal(assess({}).coverage,0)});
+test('risk thresholds and snapshot change',()=>{const r=assess({reserve_in_usd:'10000',volume_usd:{h24:'200000'},price_change_percentage:{h24:'-30'}},{reserve_in_usd:'20000'});assert.equal(r.score,100);assert.equal(r.delta,-50);assert.equal(r.signals.length,4)});
+test('first snapshot excludes unavailable history',()=>{const r=assess({reserve_in_usd:'100000',volume_usd:{h24:'1000'},price_change_percentage:{h24:'1'}});assert.equal(r.score,0);assert.equal(r.coverage,75);assert.equal(r.delta,null)});
+test('zero liquidity never divides by zero',()=>{assert.equal(assess({reserve_in_usd:'0',volume_usd:{h24:'1000'}}).turnover,null)});
+test('normalization preserves pool id',()=>{assert.equal(normalize([{id:'solana_test',attributes:{name:'Test'}}])[0].id,'solana_test')});
+test('invalid and negative monetary fields are unavailable',()=>{assert.equal(numeric('  '),null);assert.equal(numeric(true),null);assert.equal(assess({reserve_in_usd:-100}).liquidity,null)});
+test('duplicate records are not counted',()=>{const row={id:'x',attributes:{name:'X'}};assert.equal(normalize([row,row,null,{}]).length,1)});
+test('missing historical data does not trigger a flag',()=>{const r=assess({reserve_in_usd:100000,volume_usd:{h24:5000},price_change_percentage:{h24:0}});assert.equal(r.indicators[3].value,null);assert.equal(r.indicators[3].trigger,false);assert.equal(r.coverage,75)});
+import {matchedCohort} from '../engine.mjs';import {scenario} from '../public/stress.js';
+test('matched cohort excludes entering and departing pools',()=>{const r=matchedCohort([{id:'a',liquidity:50},{id:'b',liquidity:200}],[{id:'a',liquidity:100},{id:'c',liquidity:2000}]);assert.equal(r.matched,1);assert.equal(r.change,-50)});
+test('matched cohort does not infer trend without overlap',()=>assert.equal(matchedCohort([{id:'a',liquidity:10}],[{id:'b',liquidity:10}]).change,null));
+test('scenario newly crosses liquidity threshold without mutating baseline',()=>{const p=[{id:'a',liquidity:30000,volume:60000}];const r=scenario(p,30,100)[0];assert.equal(r.after,21000);assert.equal(r.newThin,true);assert.equal(p[0].liquidity,30000)});
+test('scenario excludes missing reserves and avoids division by zero',()=>{const r=scenario([{id:'a',liquidity:100,volume:30},{id:'b',liquidity:null}],100,0);assert.equal(r.length,1);assert.equal(r[0].ratio,null)});
+test('invalid scenario fails explicitly',()=>assert.throws(()=>scenario([],101,0),RangeError));

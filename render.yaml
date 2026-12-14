@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: orbitsignal
+    runtime: node
+    plan: free
+    buildCommand: npm test
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: COINGECKO_API_KEY
+        sync: false

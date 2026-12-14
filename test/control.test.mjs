@@ -1,0 +1,11 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {evaluateControl} from '../public/control.js';
+const policy={floor:25000,shock:30,coverage:75};
+const p={id:'a',name:'A',liquidity:50000,coverage:100,turnover:2,change:0,delta:0};
+test('reserve margin and boundary are calculated correctly',()=>{const r=evaluateControl(p,policy,'live');assert.equal(r.stressed,35000);assert.equal(r.headroom,10000);assert.equal(r.tolerance,50);assert.equal(r.status,'WITHIN POLICY')});
+test('stress floor crossing escalates and supplies mitigation',()=>{const r=evaluateControl({...p,liquidity:30000},policy,'live');assert.equal(r.status,'REVIEW REQUIRED');assert.equal(r.headroom,-4000);assert.match(r.actions[0],/stress-floor/)});
+test('existing floor breach has zero modeled tolerance',()=>{assert.equal(evaluateControl({...p,liquidity:0},policy,'live').tolerance,0)});
+test('missing reserves never pass review',()=>{const r=evaluateControl({...p,liquidity:null},policy,'live');assert.equal(r.status,'EVIDENCE REQUIRED');assert.equal(r.stressed,null)});
+test('incomplete evidence and stale observations cannot pass',()=>{assert.equal(evaluateControl({...p,coverage:50},policy,'live').status,'EVIDENCE REQUIRED');assert.equal(evaluateControl(p,policy,'stale').status,'EVIDENCE REQUIRED')});
+test('exact floor boundary passes reserve control',()=>{assert.equal(evaluateControl({...p,liquidity:50000},{...policy,shock:50},'live').status,'WITHIN POLICY')});
+test('adverse trading and price indicators escalate even with reserve headroom',()=>{const r=evaluateControl({...p,turnover:11,change:-25,delta:-20},policy,'demo');assert.equal(r.status,'REVIEW REQUIRED');assert.equal(r.actions.length,3);assert.equal(r.simulated,true)});
+test('invalid policy is rejected and input pool is unchanged',()=>{assert.throws(()=>evaluateControl(p,{...policy,floor:0},'live'),RangeError);evaluateControl(p,policy,'live');assert.equal(p.liquidity,50000)});
