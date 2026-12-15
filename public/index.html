@@ -179,9 +179,9 @@
         <section class="panel" id="history">
           <p class="eyebrow">04 / TIME VIEW</p>
           <h2>Observation history</h2>
-          <p class="muted">Observed sample liquidity over this server session. Pool membership can change, so use this as a monitoring record, not proof of capital flows.</p>
+          <p class="muted">Combined reported reserves of the sampled trading pools, in US dollars. Select any point to see the exact recorded amount and its underlying pools. This is session history, not total Solana liquidity.</p>
           <svg id="historyPlot" viewBox="0 0 720 200" role="img" aria-label="Historical sample liquidity chart"></svg>
-          <p class="muted" id="historyText"></p>
+          <div id="historyMeaning" aria-live="polite"></div><p class="muted" id="historyText"></p>
         </section>
         <section class="panel">
           <p class="eyebrow">05 / RESEARCH DESK</p>

@@ -15,7 +15,7 @@ async function fetchPools(){
  if(!response.ok){const rawRetry=response.headers.get('retry-after'), delay=rawRetry===null?0:Number(rawRetry);retryAt=Date.now()+Math.max(TTL,Number.isFinite(delay)?Math.min(delay*1000,3600000):0);throw Error('CoinGecko returned HTTP '+response.status);}
  const body=await response.json();if(!Array.isArray(body.data)||!body.data.length)throw Error('Upstream returned no pools');
  const timestamp=new Date().toISOString(),pools=normalize(body.data,snapshot);if(!pools.length)throw Error('No valid pool records');
- history=[...history,{timestamp,...summarize(pools)}].slice(-120);
+ history=[...history,{timestamp,...summarize(pools),members:pools.map(({id,name,address,liquidity})=>({id,name,address,liquidity}))}].slice(-120);
  const data={mode:'live',timestamp,previousTimestamp:cache?.data.timestamp??null,pools,cohort:matchedCohort(pools,cache?.data.pools??[]),scope:'Trending Solana DEX pools, page 1; not the full market.',history};snapshot=new Map(body.data.filter(r=>r?.attributes).map(r=>[r.id,r.attributes]));cache={data,time:Date.now()};lastError='';return data;
  }catch(e){lastError='Market data update failed: '+(String(e.message).startsWith('CoinGecko returned HTTP')?e.message:'upstream unavailable or invalid response');retryAt=Math.max(retryAt,Date.now()+TTL);return stale();}})();
  try{return await pending}finally{pending=null}
